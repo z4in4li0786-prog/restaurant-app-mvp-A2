@@ -1,5 +1,5 @@
 
-import { useCart as useCartContext } from '../context/CartContext';
+import { useCart as useCartContext } from '../src/context/CartContext';
 
 export function useCart() {
   const cart = useCartContext();

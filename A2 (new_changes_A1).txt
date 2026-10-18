@@ -1,0 +1,48 @@
+C:\MAD\restaurant-app-mvp-A2\          ← your actual root
+│
+├── src\                            ← KEEP all of this
+│   ├── app\                        ← unchanged (all your routes)
+│   ├── components\                 ← unchanged
+│   ├── constants\                  ← unchanged
+│   ├── context\                    ← AuthContext gets edited (Q6)
+│   ├── reducers\                   ← unchanged
+│   ├── hooks\                      ← ADD useApi.js here (Q6)
+│   │   └── useApi.js               ← NEW
+│   ├── api\                        ← NEW folder (Q6)
+│   │   └── client.js               ← NEW
+│   └── data\                       ← DELETE menu.ts and users.ts (Q6, step 6)
+│
+├── server\                         ← NEW folder, at root (Q2)
+│   ├── server.js                   ← NEW
+│   ├── config\
+│   │   └── db.js                   ← NEW (Q3)
+│   ├── models\                     ← NEW (Q3)
+│   │   ├── User.js
+│   │   ├── MenuItem.js
+│   │   ├── Table.js
+│   │   ├── Reservation.js
+│   │   └── Order.js
+│   ├── routes\                     ← NEW (Q4, Q5, Q7)
+│   │   ├── menuRoutes.js
+│   │   ├── authRoutes.js
+│   │   ├── orderRoutes.js
+│   │   └── reservationRoutes.js
+│   ├── controllers\                ← NEW (Q4, Q5, Q7)
+│   │   ├── menuController.js
+│   │   ├── authController.js
+│   │   ├── orderController.js
+│   │   └── reservationController.js
+│   ├── middleware\                 ← NEW (Q5)
+│   │   └── auth.js
+│   ├── seed.js                     ← NEW (Q3)
+│   ├── .env                        ← NEW, gitignored
+│   ├── .env.example                ← NEW, committed
+│   └── package.json                ← NEW (separate from your RN package.json)
+│
+├── A2\                             ← NEW folder at root (Q1 + submission)
+│   ├── SRS_v2.pdf
+│   ├── diagrams\
+│   └── restaurant-api.postman_collection.json
+│
+├── .gitignore                      ← EDIT: add server/.env
+└── README.md                       ← EDIT: per submission req #6

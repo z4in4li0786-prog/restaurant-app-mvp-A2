@@ -2,6 +2,7 @@
 
 # dependencies
 node_modules/
+server/node_modules/
 
 # Expo
 .expo/
@@ -31,12 +32,12 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
+server/.env
 .env*.local
 
 # typescript
 *.tsbuildinfo
-
-example
 
 # generated native folders
 /ios

@@ -1,5 +1,4 @@
-
-import type { CartItem } from '../context/CartContext';
+import type { CartItem } from '../src/context/CartContext';
 
 export type CartState = {
   cartItems: CartItem[];
@@ -12,15 +11,15 @@ export type CartAction =
     }
   | {
       type: 'INCREASE_QUANTITY';
-      payload: number;
+      payload: string;   // ✅ string (MongoDB _id)
     }
   | {
       type: 'DECREASE_QUANTITY';
-      payload: number;
+      payload: string;   // ✅ string
     }
   | {
       type: 'REMOVE_FROM_CART';
-      payload: number;
+      payload: string;   // ✅ string
     }
   | {
       type: 'CLEAR_CART';
@@ -37,14 +36,14 @@ export function cartReducer(
   switch (action.type) {
     case 'ADD_TO_CART': {
       const existingItem = state.cartItems.find(
-        (item) => item.id === action.payload.id
+        (item) => item._id === action.payload._id   // ✅ _id use karein
       );
 
       if (existingItem) {
         return {
           ...state,
           cartItems: state.cartItems.map((item) =>
-            item.id === action.payload.id
+            item._id === action.payload._id        // ✅ _id
               ? {
                   ...item,
                   quantity: item.quantity + 1,
@@ -70,7 +69,7 @@ export function cartReducer(
       return {
         ...state,
         cartItems: state.cartItems.map((item) =>
-          item.id === action.payload
+          item._id === action.payload               // ✅ _id
             ? {
                 ...item,
                 quantity: item.quantity + 1,
@@ -84,7 +83,7 @@ export function cartReducer(
         ...state,
         cartItems: state.cartItems
           .map((item) =>
-            item.id === action.payload
+            item._id === action.payload             // ✅ _id
               ? {
                   ...item,
                   quantity: item.quantity - 1,
@@ -98,7 +97,7 @@ export function cartReducer(
       return {
         ...state,
         cartItems: state.cartItems.filter(
-          (item) => item.id !== action.payload
+          (item) => item._id !== action.payload     // ✅ _id
         ),
       };
 
@@ -112,4 +111,3 @@ export function cartReducer(
       return state;
   }
 }
-

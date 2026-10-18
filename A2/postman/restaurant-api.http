@@ -1,0 +1,64 @@
+@baseUrl = http://localhost:5000
+
+### ============================================
+### Q2 - Health Check
+### ============================================
+
+### Health check
+GET {{baseUrl}}/api/health
+
+### 404 test - should return "Route not found"
+GET {{baseUrl}}/kuch-bhi-random
+
+
+### ============================================
+### Q4 - Menu API
+### ============================================
+
+### Get all menu items (should return 15)
+GET {{baseUrl}}/api/menu
+
+### Get menu items by category - Rice (should return 3)
+GET {{baseUrl}}/api/menu?category=Rice
+
+### Search menu by name - "biryani" (should return 1)
+GET {{baseUrl}}/api/menu?search=biryani
+
+### Get one menu item by ID
+GET {{baseUrl}}/api/menu/6acb70bfdcc9bbe6f6d37e41
+
+### Create new menu item (should return 201)
+POST {{baseUrl}}/api/menu
+Content-Type: application/json
+
+{
+  "name": "Test Pizza",
+  "description": "Test description",
+  "price": 500,
+  "category": "Pizza",
+  "restaurantId": "pizza-palace"
+}
+
+### Create menu item - MISSING NAME (should return 400)
+POST {{baseUrl}}/api/menu
+Content-Type: application/json
+
+{
+  "price": 500,
+  "category": "Pizza",
+  "restaurantId": "pizza-palace"
+}
+
+### Create menu item - NEGATIVE PRICE (should return 400)
+POST {{baseUrl}}/api/menu
+Content-Type: application/json
+
+{
+  "name": "Bad Item",
+  "price": -100,
+  "category": "Pizza",
+  "restaurantId": "pizza-palace"
+}
+
+### Get menu by INVALID ID (should return 400, server must NOT crash)
+GET {{baseUrl}}/api/menu/xyz123

@@ -1,22 +1,22 @@
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
-
 import {
-    createContext,
-    useContext,
-    useEffect,
-    useReducer,
-    useState,
-    type ReactNode,
+  createContext,
+  useContext,
+  useEffect,
+  useReducer,
+  useState,
+  type ReactNode,
 } from 'react';
 
+import useApi from '../hooks/useApi';
 import {
-    cartReducer,
-    initialCartState,
+  cartReducer,
+  initialCartState,
 } from '../reducers/cartReducer';
 
+// CartItem: MongoDB _id (string) use karein, local id (number) nahi
 export type CartItem = {
-  id: number;
+  _id: string;        // MongoDB ID
   name: string;
   price: number;
   emoji: string;
@@ -24,170 +24,103 @@ export type CartItem = {
 };
 
 export type Order = {
-  id: string;
-  restaurant: string;
+  _id: string;
   items: CartItem[];
-  total: number;
+  totalAmount: number;
   status: string;
-  paymentMethod: string;
-  deliveryTime: string;
+  orderType: string;
+  createdAt: string;
 };
 
 type CartContextType = {
   cartItems: CartItem[];
   orders: Order[];
-  addToCart: (
-    item: Omit<CartItem, 'quantity'>
-  ) => void;
-  increaseQuantity: (id: number) => void;
-  decreaseQuantity: (id: number) => void;
-  removeFromCart: (id: number) => void;
+  addToCart: (item: Omit<CartItem, 'quantity'>) => void;
+  increaseQuantity: (id: string) => void;
+  decreaseQuantity: (id: string) => void;
+  removeFromCart: (id: string) => void;
   getTotalItems: () => number;
   getTotalPrice: () => number;
-  placeOrder: (paymentMethod: string) => string;
+  placeOrder: (orderType: string) => Promise<Order | null>;
+  loadOrders: () => Promise<void>;
 };
 
-const CartContext = createContext<
-  CartContextType | undefined
->(undefined);
+const CartContext = createContext<CartContextType | undefined>(undefined);
 
-const ORDERS_STORAGE_KEY = 'restaurantGoOrders';
-
-export function CartProvider({
-  children,
-}: {
-  children: ReactNode;
-}) {
-  const [cartState, dispatch] = useReducer(
-    cartReducer,
-    initialCartState
-  );
-
+export function CartProvider({ children }: { children: ReactNode }) {
+  const [cartState, dispatch] = useReducer(cartReducer, initialCartState);
   const [orders, setOrders] = useState<Order[]>([]);
+  
+  // useApi hook use karein
+  const { request } = useApi();
 
   useEffect(() => {
     loadOrders();
   }, []);
 
+  // Backend se user ke orders load karein
   const loadOrders = async () => {
     try {
-      const savedOrders =
-        await AsyncStorage.getItem(
-          ORDERS_STORAGE_KEY
-        );
-
-      if (savedOrders) {
-        const parsedOrders: Order[] =
-          JSON.parse(savedOrders);
-
-        setOrders(parsedOrders);
-      }
+      const data = await request('GET', '/orders');
+      setOrders(data);
     } catch (error) {
-      console.log(
-        'Could not load orders:',
-        error
-      );
-    }
-  };
-
-  const saveOrders = async (
-    updatedOrders: Order[]
-  ) => {
-    try {
-      await AsyncStorage.setItem(
-        ORDERS_STORAGE_KEY,
-        JSON.stringify(updatedOrders)
-      );
-    } catch (error) {
-      console.log(
-        'Could not save orders:',
-        error
-      );
+      console.log('Could not load orders:', error);
     }
   };
 
   const cartItems = cartState.cartItems;
 
-  const addToCart = (
-    item: Omit<CartItem, 'quantity'>
-  ) => {
-    dispatch({
-      type: 'ADD_TO_CART',
-      payload: item,
-    });
+  const addToCart = (item: Omit<CartItem, 'quantity'>) => {
+    dispatch({ type: 'ADD_TO_CART', payload: item });
   };
 
-  const increaseQuantity = (id: number) => {
-    dispatch({
-      type: 'INCREASE_QUANTITY',
-      payload: id,
-    });
+  const increaseQuantity = (id: string) => {
+    dispatch({ type: 'INCREASE_QUANTITY', payload: id });
   };
 
-  const decreaseQuantity = (id: number) => {
-    dispatch({
-      type: 'DECREASE_QUANTITY',
-      payload: id,
-    });
+  const decreaseQuantity = (id: string) => {
+    dispatch({ type: 'DECREASE_QUANTITY', payload: id });
   };
 
-  const removeFromCart = (id: number) => {
-    dispatch({
-      type: 'REMOVE_FROM_CART',
-      payload: id,
-    });
+  const removeFromCart = (id: string) => {
+    dispatch({ type: 'REMOVE_FROM_CART', payload: id });
   };
 
   const getTotalItems = () => {
-    return cartItems.reduce(
-      (total, item) => total + item.quantity,
-      0
-    );
+    return cartItems.reduce((total, item) => total + item.quantity, 0);
   };
 
   const getTotalPrice = () => {
-    return cartItems.reduce(
-      (total, item) =>
-        total + item.price * item.quantity,
-      0
-    );
+    return cartItems.reduce((total, item) => total + item.price * item.quantity, 0);
   };
 
-  const placeOrder = (paymentMethod: string) => {
-    const subtotal = getTotalPrice();
-    const deliveryFee = 99;
-    const total = subtotal + deliveryFee;
+  // A2: Order backend API par bhejein
+  const placeOrder = async (orderType: string): Promise<Order | null> => {
+    try {
+      const orderData = {
+        items: cartItems.map((item) => ({
+          menuItem: item._id,     // Backend ko MongoDB ID chahiye
+          quantity: item.quantity,
+          price: item.price,
+        })),
+        totalAmount: getTotalPrice(),
+        orderType: orderType || 'Dine-in',
+      };
 
-    const orderId =
-      '#RG-' +
-      Date.now().toString().slice(-6);
+      // Backend API call (token automatic attach hoga)
+      const response = await request('POST', '/orders', orderData);
 
-    const newOrder: Order = {
-      id: orderId,
-      restaurant: 'Spice Garden',
-      items: [...cartItems],
-      total,
-      status: 'Preparing',
-      paymentMethod,
-      deliveryTime: '25–35 minutes',
-    };
+      // Cart clear karein
+      dispatch({ type: 'CLEAR_CART' });
 
-    setOrders((currentOrders) => {
-      const updatedOrders = [
-        newOrder,
-        ...currentOrders,
-      ];
+      // Orders list update karein
+      setOrders((prev) => [response, ...prev]);
 
-      saveOrders(updatedOrders);
-
-      return updatedOrders;
-    });
-
-    dispatch({
-      type: 'CLEAR_CART',
-    });
-
-    return orderId;
+      return response;
+    } catch (error) {
+      console.log('Order failed:', error);
+      return null;
+    }
   };
 
   return (
@@ -202,6 +135,7 @@ export function CartProvider({
         getTotalItems,
         getTotalPrice,
         placeOrder,
+        loadOrders,
       }}
     >
       {children}
@@ -213,11 +147,8 @@ export function useCart() {
   const context = useContext(CartContext);
 
   if (!context) {
-    throw new Error(
-      'useCart must be used inside CartProvider'
-    );
+    throw new Error('useCart must be used inside CartProvider');
   }
 
   return context;
 }
-
