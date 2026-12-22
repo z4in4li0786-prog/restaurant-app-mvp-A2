@@ -1,17 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
-import { Platform } from 'react-native';
 
-// Aapka IP bilkul sahi hai
-const LOCAL_IP = '10.155.201.241';
-
-const BASE_URL = Platform.OS === 'web' 
-  ? 'http://localhost:5000/api' 
-  : `http://${LOCAL_IP}:5000/api`;
+// SnapDeploy par deploy hone ke baad ka URL (apna exact URL yahan daalein)
+// Note: URL ke aakhir mein /api lagana zaroori hai
+const BASE_URL = 'https://restaurant-app-mvp-a-34be2.containers.snapdeploy.app/api';
 
 const client = axios.create({
   baseURL: BASE_URL,
-  timeout: 15000, // <-- 1. Sirf yeh add kiya hai (15 sec wait karega)
+  timeout: 15000, // 15 sec wait karega (cold start ke liye achha hai)
   headers: {
     'Content-Type': 'application/json',
   },
@@ -37,7 +33,6 @@ client.interceptors.request.use(
 client.interceptors.response.use(
   (response) => response,
   async (error) => {
-    // 2. Yeh line add ki hai taake asal error PC par nazar aaye
     console.log('❌ ASAL ERROR:', error.message); 
     
     if (error.response && error.response.status === 401) {
