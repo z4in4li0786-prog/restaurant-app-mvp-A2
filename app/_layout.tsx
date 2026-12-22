@@ -1,12 +1,12 @@
 import { Stack } from 'expo-router';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from '../src/context/AuthContext';
 import { CartProvider } from '../src/context/CartContext';
 import { FavoritesProvider } from '../src/context/FavoritesContext';
-import { ThemeProvider } from '../src/context/ThemeContext';
 
 export default function RootLayout() {
   return (
-    <ThemeProvider>
+    <SafeAreaProvider>
       <AuthProvider>
         <CartProvider>
           <FavoritesProvider>
@@ -16,17 +16,16 @@ export default function RootLayout() {
               <Stack.Screen name="signup" />
               <Stack.Screen name="tabs" />
               <Stack.Screen name="checkout" />
-              <Stack.Screen name="orders" />
               <Stack.Screen name="order-success" />
               <Stack.Screen name="edit-profile" />
               <Stack.Screen name="address" />
-              <Stack.Screen name="favorites" />
               <Stack.Screen name="explore" />
               <Stack.Screen name="restaurant" />
+              {/* orders aur favorites yahan se hata diye hain */}
             </Stack>
           </FavoritesProvider>
         </CartProvider>
       </AuthProvider>
-    </ThemeProvider>
+    </SafeAreaProvider>
   );
 }

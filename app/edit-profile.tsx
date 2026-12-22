@@ -1,19 +1,21 @@
-
+import ScreenHeader from '@/components/ui/ScreenHeader';
+import { Colors, Layout, Radius, Shadow, Spacing, Typography } from '@/constants/theme';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
-
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../src/context/AuthContext';
 
 export default function EditProfileScreen() {
   const { user, updateProfile } = useAuth();
+  const insets = useSafeAreaInsets();
 
   const [name, setName] = useState(user?.name ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
@@ -30,17 +32,12 @@ export default function EditProfileScreen() {
       return;
     }
 
-    const success = await updateProfile(
-      name,
-      email,
-      phone
-    );
+    const success = await updateProfile(name, email, phone);
 
     if (success) {
       setMessage('Profile updated successfully.');
-
       setTimeout(() => {
-        router.replace('/profile');
+        router.replace('/tabs/profile');
       }, 800);
     } else {
       setError('Could not update your profile.');
@@ -48,97 +45,64 @@ export default function EditProfileScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.content}
-      >
-        <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => router.replace('/profile')}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.backText}>‹</Text>
-          </TouchableOpacity>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <ScreenHeader title="Edit Profile" onBack={() => router.replace('/tabs/profile')} />
 
-          <Text style={styles.headerTitle}>
-            Edit Profile
-          </Text>
-
-          <View style={styles.headerSpacer} />
-        </View>
-
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+        
         <View style={styles.avatarContainer}>
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>
-              {name
-                ? name.charAt(0).toUpperCase()
-                : '👤'}
+              {name ? name.charAt(0).toUpperCase() : '👤'}
             </Text>
           </View>
         </View>
 
         <View style={styles.formCard}>
-          <Text style={styles.label}>
-            Full Name
-          </Text>
-
+          <Text style={styles.label}>Full Name</Text>
           <TextInput
             style={styles.input}
             value={name}
             onChangeText={setName}
             placeholder="Enter your name"
-            placeholderTextColor="#999999"
+            placeholderTextColor={Colors.textLight}
           />
 
-          <Text style={styles.label}>
-            Email Address
-          </Text>
-
+          <Text style={styles.label}>Email Address</Text>
           <TextInput
             style={styles.input}
             value={email}
             onChangeText={setEmail}
             placeholder="Enter your email"
-            placeholderTextColor="#999999"
+            placeholderTextColor={Colors.textLight}
             keyboardType="email-address"
             autoCapitalize="none"
           />
 
-          <Text style={styles.label}>
-            Phone Number
-          </Text>
-
+          <Text style={styles.label}>Phone Number</Text>
           <TextInput
             style={styles.input}
             value={phone}
             onChangeText={setPhone}
             placeholder="Enter your phone number"
-            placeholderTextColor="#999999"
+            placeholderTextColor={Colors.textLight}
             keyboardType="phone-pad"
           />
 
           {error ? (
-            <Text style={styles.errorText}>
-              {error}
-            </Text>
+            <View style={styles.errorBox}>
+              <Text style={styles.errorText}>{error}</Text>
+            </View>
           ) : null}
 
           {message ? (
-            <Text style={styles.successText}>
-              {message}
-            </Text>
+            <View style={styles.successBox}>
+              <Text style={styles.successText}>{message}</Text>
+            </View>
           ) : null}
 
-          <TouchableOpacity
-            style={styles.saveButton}
-            onPress={handleSave}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.saveButtonText}>
-              Save Changes
-            </Text>
+          <TouchableOpacity style={styles.saveButton} onPress={handleSave} activeOpacity={0.85}>
+            <Text style={styles.saveButtonText}>Save Changes</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -147,121 +111,18 @@ export default function EditProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F8F8F8',
-  },
-
-  content: {
-    flexGrow: 1,
-    padding: 20,
-    paddingTop: 50,
-  },
-
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 30,
-  },
-
-  backButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  backText: {
-    fontSize: 34,
-    color: '#222222',
-    lineHeight: 38,
-  },
-
-  headerTitle: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: '#222222',
-  },
-
-  headerSpacer: {
-    width: 44,
-  },
-
-  avatarContainer: {
-    alignItems: 'center',
-    marginBottom: 25,
-  },
-
-  avatar: {
-    width: 90,
-    height: 90,
-    borderRadius: 45,
-    backgroundColor: '#FFF1E6',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  avatarText: {
-    fontSize: 34,
-    fontWeight: '800',
-    color: '#E85D04',
-  },
-
-  formCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: '#E5E5E5',
-  },
-
-  label: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#222222',
-    marginBottom: 8,
-  },
-
-  input: {
-    height: 52,
-    borderWidth: 1,
-    borderColor: '#E5E5E5',
-    borderRadius: 12,
-    paddingHorizontal: 15,
-    fontSize: 15,
-    color: '#222222',
-    backgroundColor: '#FAFAFA',
-    marginBottom: 18,
-  },
-
-  errorText: {
-    color: '#D32F2F',
-    fontSize: 13,
-    marginBottom: 14,
-  },
-
-  successText: {
-    color: '#2E7D32',
-    fontSize: 13,
-    marginBottom: 14,
-    fontWeight: '600',
-  },
-
-  saveButton: {
-    height: 52,
-    borderRadius: 12,
-    backgroundColor: '#E85D04',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 5,
-  },
-
-  saveButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '800',
-  },
+  container: { flex: 1, backgroundColor: Colors.background },
+  content: { padding: Spacing.xl, paddingBottom: Spacing.huge },
+  avatarContainer: { alignItems: 'center', marginBottom: Spacing.xxl, marginTop: Spacing.sm },
+  avatar: { width: 90, height: 90, borderRadius: Radius.round, backgroundColor: Colors.primaryLight, alignItems: 'center', justifyContent: 'center', ...Shadow.L2 },
+  avatarText: { fontSize: 34, fontWeight: '800', color: Colors.primary },
+  formCard: { backgroundColor: Colors.surface, borderRadius: Radius.xl, padding: Spacing.xl, ...Shadow.L1 },
+  label: { ...Typography.h3, fontSize: 14, marginBottom: Spacing.sm, marginTop: Spacing.sm },
+  input: { height: Layout.inputHeight, borderRadius: Radius.lg, paddingHorizontal: Spacing.lg, ...Typography.body, backgroundColor: Colors.surfaceAlt, marginBottom: Spacing.lg },
+  errorBox: { backgroundColor: Colors.errorLight, padding: Spacing.md, borderRadius: Radius.md, marginBottom: Spacing.md },
+  errorText: { ...Typography.body, color: Colors.error, fontWeight: '600' },
+  successBox: { backgroundColor: Colors.successLight, padding: Spacing.md, borderRadius: Radius.md, marginBottom: Spacing.md },
+  successText: { ...Typography.body, color: Colors.success, fontWeight: '600' },
+  saveButton: { height: Layout.buttonHeight, borderRadius: Radius.lg, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center', marginTop: Spacing.sm, ...Shadow.L3 },
+  saveButtonText: { color: Colors.white, fontSize: 16, fontWeight: '800' },
 });

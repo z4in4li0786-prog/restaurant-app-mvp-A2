@@ -1,47 +1,30 @@
+import { Colors, Layout, Radius, Shadow, Spacing, Typography } from '@/constants/theme';
 import { useCallback, useEffect, useState } from 'react';
 import {
-    ActivityIndicator,
-    Alert,
-    FlatList,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  FlatList, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCart } from '../../src/context/CartContext';
 import useApi from '../../src/hooks/useApi';
 
 type MenuItem = {
-  _id: string;
-  name: string;
-  description: string;
-  price: number;
-  emoji: string;
-  category: string;
-  restaurantId: string;
-  available: boolean;
+  _id: string; name: string; description: string; price: number; emoji: string; category: string; restaurantId: string; available: boolean;
 };
 
-const CATEGORIES = [
-  'All',
-  'Rice',
-  'Mains',
-  'BBQ',
-  'Pizza',
-  'Burgers',
-  'Noodles',
-  'Sides',
-];
+const CATEGORIES = ['All', 'Rice', 'Mains', 'BBQ', 'Pizza', 'Burgers', 'Noodles', 'Sides'];
 
 export default function MenuScreen() {
   const { request, loading } = useApi();
-  const { addToCart } = useCart();
+  const { addToCart, getTotalItems } = useCart();
+  const insets = useSafeAreaInsets();
+
   const [items, setItems] = useState<MenuItem[]>([]);
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [error, setError] = useState<string | null>(null);
+
+  const cartCount = getTotalItems();
 
   const fetchMenu = useCallback(async () => {
     try {
@@ -64,79 +47,50 @@ export default function MenuScreen() {
   }, [fetchMenu]);
 
   const handleAddToCart = (item: MenuItem) => {
-    addToCart({
-      _id: item._id,
-      name: item.name,
-      price: item.price,
-      emoji: item.emoji,
-    });
-    Alert.alert('Added!', `${item.name} cart mein add ho gaya ✅`);
+    addToCart({ _id: item._id, name: item.name, price: item.price, emoji: item.emoji });
   };
 
   const renderItem = ({ item }: { item: MenuItem }) => (
     <View style={styles.card}>
-      <Text style={styles.emoji}>{item.emoji || '🍽️'}</Text>
+      <View style={styles.emojiTile}><Text style={styles.emoji}>{item.emoji || '🍽️'}</Text></View>
       <View style={styles.info}>
-        <Text style={styles.name}>{item.name}</Text>
-        <Text style={styles.desc} numberOfLines={1}>
-          {item.description}
-        </Text>
-        <Text style={styles.category}>{item.category}</Text>
-        <Text style={styles.price}>Rs {item.price}</Text>
+        <Text style={styles.name} numberOfLines={1}>{item.name}</Text>
+        <Text style={styles.desc} numberOfLines={2}>{item.description}</Text>
+        <View style={styles.bottomRow}>
+          <Text style={styles.category}>{item.category}</Text>
+          <Text style={styles.price}>Rs {item.price}</Text>
+        </View>
       </View>
-      <TouchableOpacity
-        style={styles.addBtn}
-        onPress={() => handleAddToCart(item)}
-      >
-        <Text style={styles.addBtnText}>+ Add</Text>
+      <TouchableOpacity style={styles.addBtn} onPress={() => handleAddToCart(item)} activeOpacity={0.8}>
+        <Text style={styles.addBtnText}>+</Text>
       </TouchableOpacity>
     </View>
   );
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Our Menu</Text>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={styles.topBar}>
+        <Text style={styles.title}>Our Menu</Text>
+        {cartCount > 0 && (
+          <View style={styles.cartBadge}><Text style={styles.cartBadgeText}>{cartCount} in cart</Text></View>
+        )}
+      </View>
 
-      <TextInput
-        style={styles.searchInput}
-        placeholder="Search (e.g. biryani)"
-        value={search}
-        onChangeText={setSearch}
-        placeholderTextColor="#999"
-      />
+      <View style={styles.searchContainer}>
+        <Text style={styles.searchIcon}>🔍</Text>
+        <TextInput style={styles.searchInput} placeholder="Search (e.g. biryani)" value={search} onChangeText={setSearch} placeholderTextColor={Colors.textLight} />
+      </View>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.categoryScroll}
-      >
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryRow}>
         {CATEGORIES.map((cat) => (
-          <TouchableOpacity
-            key={cat}
-            style={[
-              styles.categoryBtn,
-              selectedCategory === cat && styles.categoryBtnActive,
-            ]}
-            onPress={() => setSelectedCategory(cat)}
-          >
-            <Text
-              style={[
-                styles.categoryText,
-                selectedCategory === cat && styles.categoryTextActive,
-              ]}
-            >
-              {cat}
-            </Text>
+          <TouchableOpacity key={cat} style={[styles.categoryBtn, selectedCategory === cat && styles.categoryBtnActive]} onPress={() => setSelectedCategory(cat)}>
+            <Text style={[styles.categoryText, selectedCategory === cat && styles.categoryTextActive]}>{cat}</Text>
           </TouchableOpacity>
         ))}
       </ScrollView>
 
       {loading ? (
-        <ActivityIndicator
-          size="large"
-          color="#2e7d32"
-          style={{ marginTop: 40 }}
-        />
+        <ActivityIndicator size="large" color={Colors.primary} style={{ marginTop: 40 }} />
       ) : error ? (
         <Text style={styles.errorText}>{error}</Text>
       ) : (
@@ -144,10 +98,8 @@ export default function MenuScreen() {
           data={items}
           keyExtractor={(item) => item._id}
           renderItem={renderItem}
-          contentContainerStyle={{ paddingBottom: 30 }}
-          ListEmptyComponent={
-            <Text style={styles.emptyText}>No items found</Text>
-          }
+          contentContainerStyle={{ paddingBottom: Spacing.huge }}
+          ListEmptyComponent={<Text style={styles.emptyText}>No items found</Text>}
         />
       )}
     </View>
@@ -155,77 +107,30 @@ export default function MenuScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff', padding: 16 },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 12,
-    color: '#2e7d32',
-  },
-  searchInput: {
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    padding: 10,
-    marginBottom: 12,
-    fontSize: 16,
-    color: '#222',
-  },
-  categoryScroll: { marginBottom: 12, maxHeight: 50 },
-  categoryBtn: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: '#f0f0f0',
-    marginRight: 8,
-    height: 36,
-    justifyContent: 'center',
-  },
-  categoryBtnActive: { backgroundColor: '#2e7d32' },
-  categoryText: { color: '#333', fontWeight: '500' },
-  categoryTextActive: { color: '#fff' },
-  card: {
-    flexDirection: 'row',
-    padding: 12,
-    marginBottom: 10,
-    backgroundColor: '#fafafa',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#eee',
-    alignItems: 'center',
-  },
-  emoji: { fontSize: 32, marginRight: 12 },
-  info: { flex: 1 },
-  name: { fontSize: 16, fontWeight: 'bold', color: '#222' },
-  desc: { fontSize: 13, color: '#666', marginTop: 2 },
-  category: {
-    fontSize: 12,
-    color: '#2e7d32',
-    marginTop: 4,
-    fontWeight: '600',
-  },
-  price: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#d32f2f',
-    marginTop: 4,
-  },
-  addBtn: {
-    backgroundColor: '#2e7d32',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 8,
-  },
-  addBtnText: { color: '#fff', fontWeight: 'bold' },
-  errorText: {
-    color: 'red',
-    textAlign: 'center',
-    marginTop: 40,
-    fontSize: 16,
-  },
-  emptyText: {
-    textAlign: 'center',
-    marginTop: 40,
-    color: '#999',
-  },
+  container: { flex: 1, backgroundColor: Colors.background, paddingHorizontal: Spacing.xl },
+  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: Spacing.lg, marginBottom: Spacing.xl },
+  title: { ...Typography.h1 },
+  cartBadge: { backgroundColor: Colors.primaryLight, borderRadius: Radius.round, paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs },
+  cartBadgeText: { ...Typography.micro, color: Colors.primaryDark, letterSpacing: 0, textTransform: 'none' },
+  searchContainer: { height: Layout.inputHeight, backgroundColor: Colors.surface, borderRadius: Radius.lg, flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing.lg, marginBottom: Spacing.lg, ...Shadow.L1 },
+  searchIcon: { fontSize: 18, marginRight: Spacing.sm },
+  searchInput: { flex: 1, fontSize: 15, color: Colors.text, fontWeight: '500' },
+  categoryRow: { paddingBottom: Spacing.xl, gap: Spacing.sm },
+  categoryBtn: { paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm, borderRadius: Radius.round, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border, height: 38, justifyContent: 'center' },
+  categoryBtnActive: { backgroundColor: Colors.primary, borderColor: Colors.primary, ...Shadow.L2 },
+  categoryText: { ...Typography.meta, fontSize: 13, fontWeight: '600' },
+  categoryTextActive: { color: Colors.white },
+  card: { flexDirection: 'row', alignItems: 'center', backgroundColor: Colors.surface, borderRadius: Radius.xl, padding: Spacing.md, marginBottom: Spacing.md, ...Shadow.L1 },
+  emojiTile: { width: 68, height: 68, borderRadius: Radius.lg, backgroundColor: Colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
+  emoji: { fontSize: 32 },
+  info: { flex: 1, marginLeft: Spacing.md, marginRight: Spacing.sm, justifyContent: 'center' },
+  name: { ...Typography.h3, fontSize: 15, marginBottom: 2 },
+  desc: { ...Typography.meta, fontSize: 12, lineHeight: 16, marginBottom: 6 },
+  bottomRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  category: { ...Typography.micro, color: Colors.primary, fontSize: 10 },
+  price: { ...Typography.price, fontSize: 15 },
+  addBtn: { width: 36, height: 36, borderRadius: Radius.round, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center', ...Shadow.L3 },
+  addBtnText: { color: Colors.white, fontSize: 22, fontWeight: '600', lineHeight: 24, marginTop: -2 },
+  errorText: { ...Typography.body, color: Colors.error, textAlign: 'center', marginTop: 40 },
+  emptyText: { ...Typography.meta, textAlign: 'center', marginTop: 40 },
 });

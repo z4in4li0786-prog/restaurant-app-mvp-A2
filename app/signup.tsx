@@ -1,3 +1,4 @@
+import { Colors, Layout, Radius, Shadow, Spacing, Typography } from '@/constants/theme';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -9,36 +10,33 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../src/context/AuthContext';
 
 export default function SignupScreen() {
   const router = useRouter();
   const { signup } = useAuth();
+  const insets = useSafeAreaInsets();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState(false); // Success message ke liye
   const [submitting, setSubmitting] = useState(false);
 
   const handleSignup = async () => {
     setError('');
 
-    // Validation
-    if (
-      !name.trim() ||
-      !email.trim() ||
-      !password.trim() ||
-      !confirmPassword.trim()
-    ) {
-      setError('Please fill all fields.');
+    // Validations
+    if (!name.trim() || !email.trim() || !password.trim() || !confirmPassword.trim()) {
+      setError('Please fill all the fields.');
       return;
     }
 
     if (password.length < 6) {
-      setError('Password must be at least 6 characters.');
+      setError('Password must be at least 6 characters long.');
       return;
     }
 
@@ -48,22 +46,44 @@ export default function SignupScreen() {
     }
 
     setSubmitting(true);
-    const success = await signup(
-      name.trim(),
-      email.trim().toLowerCase(),
-      password
-    );
+    
+    // Backend API Call
+    const isSuccess = await signup(name.trim(), email.trim().toLowerCase(), password);
     setSubmitting(false);
 
-    if (success) {
-      router.replace('/tabs');
+    if (isSuccess) {
+      // Agar account ban gaya
+      setSuccess(true);
+      
+      // 2.5 second baad success screen dikha kar login par bhej dein
+      setTimeout(() => {
+        router.replace('/login');
+      }, 2500);
     } else {
-      setError('Signup failed. Email might already be in use.');
+      // Agar email pehle se mojood hai ya backend down hai
+      setError('Account creation failed. Email might already exist.');
     }
   };
 
+  // Agar Account successfully ban jaye toh yeh Success Screen show hogi
+  if (success) {
+    return (
+      <View style={[styles.container, { paddingTop: insets.top, justifyContent: 'center', alignItems: 'center' }]}>
+        <View style={styles.successIconCircle}>
+          <Text style={styles.successEmoji}>🎉</Text>
+        </View>
+        <Text style={styles.successTitle}>Account Created!</Text>
+        <Text style={styles.successMessage}>
+          Your data has been securely stored in the database.
+        </Text>
+        <ActivityIndicator size="large" color={Colors.primary} style={{ marginTop: 20 }} />
+        <Text style={styles.redirectText}>Redirecting to Login...</Text>
+      </View>
+    );
+  }
+
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
@@ -71,109 +91,79 @@ export default function SignupScreen() {
       >
         <TouchableOpacity
           style={styles.backButton}
-          onPress={() => router.replace('/')}
+          onPress={() => router.replace('/login')}
           activeOpacity={0.7}
         >
-          <Text style={styles.backText}>‹</Text>
+          <Text style={styles.backIcon}>‹</Text>
         </TouchableOpacity>
 
         <View style={styles.logoContainer}>
           <View style={styles.logoCircle}>
-            <Text style={styles.logoEmoji}>🍽️</Text>
+            <Text style={styles.logoEmoji}>✨</Text>
           </View>
-
-          <Text style={styles.logoText}>RestaurantGo</Text>
-          <Text style={styles.subtitle}>Create your account</Text>
+          <Text style={styles.title}>Create Account</Text>
+          <Text style={styles.subtitle}>Join us and start ordering your favorite food!</Text>
         </View>
 
         <View style={styles.form}>
-          {/* ---------- FULL NAME ---------- */}
           <Text style={styles.label}>Full Name</Text>
           <TextInput
             style={styles.input}
-            placeholder="Enter your full name"
-            placeholderTextColor="#999999"
+            placeholder="e.g. Zain Ali"
+            placeholderTextColor={Colors.textLight}
             value={name}
-            onChangeText={(text) => {
-              setName(text);
-              setError('');
-            }}
+            onChangeText={(text) => { setName(text); setError(''); }}
             autoCapitalize="words"
-            autoCorrect={false}
-            autoComplete="off"
-            textContentType="none"
-            importantForAutofill="no"
           />
 
-          {/* ---------- EMAIL ---------- */}
           <Text style={styles.label}>Email Address</Text>
           <TextInput
             style={styles.input}
-            placeholder="Enter your email"
-            placeholderTextColor="#999999"
+            placeholder="e.g. zain@gmail.com"
+            placeholderTextColor={Colors.textLight}
             value={email}
-            onChangeText={(text) => {
-              setEmail(text);
-              setError('');
-            }}
+            onChangeText={(text) => { setEmail(text); setError(''); }}
             keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}
-            autoComplete="off"
-            textContentType="none"
-            importantForAutofill="no"
           />
 
-          {/* ---------- PASSWORD ---------- */}
           <Text style={styles.label}>Password</Text>
           <TextInput
             style={styles.input}
-            placeholder="Create a password (min 6 chars)"
-            placeholderTextColor="#999999"
+            placeholder="Min 6 characters"
+            placeholderTextColor={Colors.textLight}
             value={password}
-            onChangeText={(text) => {
-              setPassword(text);
-              setError('');
-            }}
+            onChangeText={(text) => { setPassword(text); setError(''); }}
             secureTextEntry
             autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete="off"
-            textContentType="none"
-            importantForAutofill="no"
           />
 
-          {/* ---------- CONFIRM PASSWORD ---------- */}
           <Text style={styles.label}>Confirm Password</Text>
           <TextInput
             style={styles.input}
-            placeholder="Confirm your password"
-            placeholderTextColor="#999999"
+            placeholder="Re-enter password"
+            placeholderTextColor={Colors.textLight}
             value={confirmPassword}
-            onChangeText={(text) => {
-              setConfirmPassword(text);
-              setError('');
-            }}
+            onChangeText={(text) => { setConfirmPassword(text); setError(''); }}
             secureTextEntry
             autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete="off"
-            textContentType="none"
-            importantForAutofill="no"
           />
 
-          {/* ---------- ERROR ---------- */}
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+          {error ? (
+            <View style={styles.errorBox}>
+              <Text style={styles.errorText}>{error}</Text>
+            </View>
+          ) : null}
 
-          {/* ---------- SUBMIT ---------- */}
           <TouchableOpacity
             style={[styles.signupButton, submitting && { opacity: 0.7 }]}
             onPress={handleSignup}
-            activeOpacity={0.8}
+            activeOpacity={0.85}
             disabled={submitting}
           >
             {submitting ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={Colors.white} />
             ) : (
               <Text style={styles.signupButtonText}>Create Account</Text>
             )}
@@ -182,11 +172,8 @@ export default function SignupScreen() {
 
         <View style={styles.loginContainer}>
           <Text style={styles.loginText}>Already have an account?</Text>
-          <TouchableOpacity
-            onPress={() => router.push('/login')}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.loginLink}>Login</Text>
+          <TouchableOpacity onPress={() => router.replace('/login')} activeOpacity={0.7}>
+            <Text style={styles.loginLink}>Login here</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -195,83 +182,50 @@ export default function SignupScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8F8F8' },
-  content: { flexGrow: 1, padding: 24, paddingTop: 50 },
+  container: { flex: 1, backgroundColor: Colors.background },
+  content: { flexGrow: 1, padding: Spacing.xl },
   backButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 20,
+    width: 44, height: 44, borderRadius: Radius.round,
+    backgroundColor: Colors.surface, alignItems: 'center', justifyContent: 'center',
+    marginBottom: Spacing.xl, ...Shadow.L1,
   },
-  backText: { fontSize: 34, color: '#222222', lineHeight: 38 },
-  logoContainer: {
-    alignItems: 'center',
-    marginTop: 10,
-    marginBottom: 35,
-  },
+  backIcon: { fontSize: 34, color: Colors.text, lineHeight: 38 },
+  logoContainer: { alignItems: 'center', marginTop: 10, marginBottom: Spacing.xxl },
   logoCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: '#FFF1E6',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 14,
+    width: 80, height: 80, borderRadius: Radius.round,
+    backgroundColor: Colors.primaryLight, alignItems: 'center', justifyContent: 'center',
+    marginBottom: Spacing.md, ...Shadow.L2,
   },
   logoEmoji: { fontSize: 40 },
-  logoText: { fontSize: 28, fontWeight: '800', color: '#222222' },
-  subtitle: { fontSize: 15, color: '#777777', marginTop: 6 },
-  form: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: '#E5E5E5',
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#222222',
-    marginBottom: 8,
-  },
+  title: { ...Typography.h1, marginBottom: 4 },
+  subtitle: { ...Typography.meta, textAlign: 'center', paddingHorizontal: Spacing.xl },
+  form: { backgroundColor: Colors.surface, borderRadius: Radius.xl, padding: Spacing.xl, ...Shadow.L1 },
+  label: { ...Typography.h3, fontSize: 14, marginBottom: Spacing.sm, marginTop: Spacing.sm },
   input: {
-    height: 52,
-    borderWidth: 1,
-    borderColor: '#E5E5E5',
-    borderRadius: 12,
-    paddingHorizontal: 15,
-    fontSize: 15,
-    color: '#222222',
-    backgroundColor: '#FAFAFA',
-    marginBottom: 18,
+    height: Layout.inputHeight, borderRadius: Radius.lg, paddingHorizontal: Spacing.lg,
+    ...Typography.body, backgroundColor: Colors.surfaceAlt, marginBottom: Spacing.md,
   },
-  errorText: {
-    color: '#D32F2F',
-    fontSize: 13,
-    marginTop: -6,
-    marginBottom: 12,
+  errorBox: {
+    backgroundColor: Colors.errorLight, padding: Spacing.md,
+    borderRadius: Radius.md, marginTop: Spacing.sm, marginBottom: Spacing.md,
   },
+  errorText: { ...Typography.body, color: Colors.error, fontWeight: '600' },
   signupButton: {
-    height: 52,
-    borderRadius: 12,
-    backgroundColor: '#E85D04',
-    alignItems: 'center',
-    justifyContent: 'center',
+    height: Layout.buttonHeight, borderRadius: Radius.lg, backgroundColor: Colors.primary,
+    alignItems: 'center', justifyContent: 'center', marginTop: Spacing.sm, ...Shadow.L3,
   },
-  signupButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
-  loginContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    marginTop: 25,
+  signupButtonText: { color: Colors.white, fontSize: 16, fontWeight: '800' },
+  loginContainer: { flexDirection: 'row', justifyContent: 'center', marginTop: Spacing.xxl },
+  loginText: { ...Typography.body, color: Colors.textSecondary },
+  loginLink: { ...Typography.body, color: Colors.primary, fontWeight: '800', marginLeft: 5 },
+  
+  // Success Screen Styles
+  successIconCircle: {
+    width: 100, height: 100, borderRadius: 50, backgroundColor: Colors.successLight,
+    alignItems: 'center', justifyContent: 'center', marginBottom: Spacing.xl,
   },
-  loginText: { color: '#777777', fontSize: 14 },
-  loginLink: {
-    color: '#E85D04',
-    fontSize: 14,
-    fontWeight: '800',
-    marginLeft: 5,
-  },
+  successEmoji: { fontSize: 50 },
+  successTitle: { ...Typography.h1, color: Colors.success, marginBottom: Spacing.sm },
+  successMessage: { ...Typography.body, color: Colors.textSecondary, textAlign: 'center', paddingHorizontal: Spacing.xl },
+  redirectText: { ...Typography.meta, marginTop: Spacing.md, fontWeight: '600' },
 });

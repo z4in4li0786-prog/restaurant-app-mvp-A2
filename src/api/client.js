@@ -1,18 +1,22 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
+import { Platform } from 'react-native';
 
-// Note: Agar aap mobile (Expo Go) par test kar rahe hain toh 'localhost' ki jagah apne PC ka IP address likhein
-// Jaise: 'http://192.168.1.5:5000/api'
-const BASE_URL = 'http://10.220.206.241:5000/api';
+// Aapka IP bilkul sahi hai
+const LOCAL_IP = '10.155.201.241';
+
+const BASE_URL = Platform.OS === 'web' 
+  ? 'http://localhost:5000/api' 
+  : `http://${LOCAL_IP}:5000/api`;
 
 const client = axios.create({
   baseURL: BASE_URL,
+  timeout: 15000, // <-- 1. Sirf yeh add kiya hai (15 sec wait karega)
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
-// Request Interceptor: Har request se pehle token attach karein
 client.interceptors.request.use(
   async (config) => {
     try {
@@ -30,13 +34,14 @@ client.interceptors.request.use(
   }
 );
 
-// Response Interceptor: Agar token expire ho jaye (401) toh user ko logout kar dein
 client.interceptors.response.use(
   (response) => response,
   async (error) => {
+    // 2. Yeh line add ki hai taake asal error PC par nazar aaye
+    console.log('❌ ASAL ERROR:', error.message); 
+    
     if (error.response && error.response.status === 401) {
       console.log('Unauthorized! Token might be expired.');
-      // Yahan aap chahein toh AsyncStorage clear kar sakte hain
     }
     return Promise.reject(error);
   }
